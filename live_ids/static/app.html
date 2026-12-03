@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Argus · analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="shell">
+<aside class="side">
+ <div class="logo"><b class="brand">Argus</b><small>intrusion detection</small></div>
+ <small style="color:var(--mute);padding:0 11px">CONSOLE</small>
+ <button data-view="analyzer">◉ Analyzer</button><button data-view="monitor">◎ Live monitor</button><button data-view="demo">▶ Attack demo</button><button data-view="activity">☰ Activity <span id="count"></span></button>
+ <a class="item" href="/">← Homepage</a>
+ <div class="foot mono"><span class="dot"></span><span class="api">API offline</span><br><a href="/docs">API docs ↗</a></div>
+</aside>
+<main class="main">
+ <div class="top"><span class="crumb mono">argus / <span id="crumb">analyzer</span></span>
+  <input class="field" id="filter" placeholder="Ctrl+K — filter 30 features" aria-label="Filter features"><button class="btn" form="form" id="run-top">Run ⌅</button></div>
+ <section id="analyzer">
+  <div class="presets">Presets — real test flows near the class median:<span id="presets"></span><button class="link" id="reset">reset</button></div>
+  <div class="cols">
+   <form class="card pad" id="form"><div id="groups"></div><button class="btn wide">Run analysis ⌅</button></form>
+   <div class="card pad" id="result" aria-live="polite"><small class="mono">VERDICT — idle</small><p class="empty">Load a preset, hit Run.<br>The verdict lands here.</p></div>
+  </div>
+ </section>
+ <section id="monitor" hidden>
+  <div class="presets"><select id="iface" aria-label="Network interface"></select><button class="btn" id="start">Start capture</button><button class="pill" id="stop">Stop</button><span class="mono" id="capstate"></span></div>
+  <div class="presets">Or analyse a saved capture (.pcap, up to 50 MB): <input type="file" id="pcap" accept=".pcap,.pcapng"><span class="mono" id="pcapstate" aria-live="polite"></span></div>
+  <p class="err" id="caperr"></p>
+  <div class="card scroll"><table class="table"><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Proto</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="live"></tbody></table></div>
+ </section>
+ <section id="demo" hidden>
+  <div class="presets"><button class="btn" id="replay">Replay recorded attacks</button><span class="mono" id="demostate" aria-live="polite"></span></div>
+  <p>Replays recorded flows from the CICIDS2017 test set through the model. This is not live traffic, and no malware runs.</p>
+  <div class="card scroll"><table class="table"><thead><tr><th>Recorded as</th><th>Model says</th><th class="num">Confidence</th><th>Verdict</th><th>Match</th></tr></thead><tbody id="replayed"></tbody></table></div>
+ </section>
+ <section id="activity" hidden><div class="card scroll"><table class="table"><thead><tr><th>Time</th><th>Origin</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="history"></tbody></table></div></section>
+</main></div><script src="/static/app.js"></script></body></html>

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Virtual environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datasets (too large for GitHub)
+dataset/raw/
+dataset/cleaned/
+*.parquet
+*.npy
+
+# Trained models (copy these by USB or cloud drive)
+models/**
+!models/.gitkeep
+saved_models/
+*.pkl
+*.joblib
+
+# Local app data and captures (may contain your network traffic)
+live_ids/ids.db
+*.db
+*.pcap
+*.pcapng
+
+# Logs, editor and OS files
+logs/
+*.log
+.idea/
+.vscode/
+.claude/
+*.swp
+.DS_Store
+Thumbs.db

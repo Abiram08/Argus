@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Argus · intrusion detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header class="hero">
+ <nav class="nav"><span class="brand">Argus</span><a href="#proof">Live proof</a><a href="#results">Results</a><a href="#method">Method</a><a href="#intel">Intel</a>
+  <span class="push mono"><span class="dot"></span><span class="api">API offline</span></span><a class="btn light" href="/analyzer">Open analyzer</a></nav>
+ <p class="eyebrow mono">SMOTE STACKING ENSEMBLE · CICIDS2017 · FINAL-YEAR PROJECT</p>
+ <h1>Every packet<br>has <em>a motive.</em></h1>
+ <p class="lead">Argus reads 30 flow features with three models voting through a meta-learner and names the attack. 99.66% accuracy on 397,985 held-out flows.</p>
+ <div class="actions"><a class="btn light" href="/analyzer">Interrogate the model</a><a class="btn ghost" href="/docs">API docs</a></div>
+ <p class="mono">RF + ET + XGB → Logistic Regression · 30 features · 15 classes</p>
+</header>
+<div class="ticker mono" aria-hidden="true"><div><span>◆ BOT</span><span>◆ DOS HULK</span><span>◆ FTP-PATATOR</span><span>◆ SSH-PATATOR</span><span>◆ INFILTRATION</span><span>◆ XSS</span><span>◆ SQL INJECTION</span><span>◆ HEARTBLEED</span><span>◆ BRUTE FORCE</span><span>◆ BENIGN</span><span>◆ DDOS</span><span>◆ PORTSCAN</span><span>◆ BOT</span><span>◆ DOS HULK</span><span>◆ FTP-PATATOR</span><span>◆ SSH-PATATOR</span><span>◆ INFILTRATION</span><span>◆ XSS</span><span>◆ SQL INJECTION</span><span>◆ HEARTBLEED</span><span>◆ BRUTE FORCE</span><span>◆ BENIGN</span><span>◆ DDOS</span><span>◆ PORTSCAN</span></div></div>
+<section class="section" id="proof"><span class="kicker mono">01 — LIVE PROOF</span><h2>Watch this machine.</h2>
+ <p>The monitor captures this PC's TCP and UDP traffic, groups it into flows and labels each one good, suspicious or bad. It reports only and never blocks.</p>
+ <a class="btn" href="/analyzer#monitor">Open live monitor</a></section>
+<section class="section" id="results"><span class="kicker mono">02 — RESULTS</span><h2>Measured, not promised.</h2>
+ <p>Targeted-SMOTE models on the same 80/20 split. The app serves the full stacking ensemble.</p>
+ <div class="card scroll"><table class="table"><thead><tr><th>Model</th><th class="num">Acc</th><th class="num">Weighted F1</th><th class="num">Macro F1</th><th class="num">Balanced acc</th><th class="num">Predict</th></tr></thead><tbody><tr class=""><td>Random Forest</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">83.67</td><td class="num">85.67</td><td class="num">6.12s</td></tr><tr class=""><td>Extra Trees</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">84.25</td><td class="num">85.94</td><td class="num">5.26s</td></tr><tr class=""><td>XGBoost</td><td class="num">99.67</td><td class="num">99.69</td><td class="num">82.10</td><td class="num">89.43</td><td class="num">0.70s</td></tr><tr class="hi"><td>Stacking ensemble</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">85.34</td><td class="num">85.77</td><td class="num">0.11s*</td></tr></tbody></table></div>
+ <p style="color:var(--mute);margin-top:10px">* Meta-learner step only; it excludes the three base models. Percentages are from the offline test set, not live traffic.</p>
+ <div class="grid4"><div class="card"><span class="big mono">99.66%</span>accuracy</div><div class="card"><span class="big mono">85.34%</span>macro F1</div><div class="card"><span class="big mono">397,985</span>test flows</div><div class="card"><span class="big mono">430</span>attacks passed as benign, of 67,079</div></div></section>
+<section class="section" id="method"><span class="kicker mono">03 — METHOD</span><h2>Three opinions, one verdict.</h2>
+ <p>mRMR picks 30 features. Targeted SMOTE raises the rare classes. Random Forest, Extra Trees and XGBoost each give 15 probabilities, and logistic regression combines the 45 values.</p></section>
+<section class="section" id="intel"><span class="kicker mono">04 — INTEL</span><h2>Know the weak spots.</h2>
+ <p>Web XSS (F1 0.39), SQL injection (0.57) and web brute force (0.65) are the hardest classes. The training data is lab traffic from 2017, so expect false alarms and misses on a real network.</p></section>
+<script src="/static/app.js"></script></body></html>
