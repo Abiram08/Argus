@@ -46,7 +46,7 @@ for name, size in SIZES.items():
     check(path.exists() and path.stat().st_size == size, f"models/{name}")
 if os.name == "nt":
     total, free = ram_gb()
-    check(total >= 15, f"RAM: {total:.1f} GB total, {free:.1f} GB free (16 GB advised)", required=False)
+    check(total >= 7, f"RAM: {total:.1f} GB total, {free:.1f} GB free (8 GB advised)", required=False)
     check(Path(os.environ["SystemRoot"], "System32", "Npcap").exists(), "Npcap installed (needed for live capture)")
 
 if "--model" in sys.argv and not failed:

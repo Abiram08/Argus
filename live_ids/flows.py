@@ -4,6 +4,10 @@ Mimics the CICFlowMeter conventions visible in the CICIDS2017 data: microseconds
 payload lengths (including Ethernet padding), first packet counted twice in the
 overall length statistics, flag columns taken from the first packet only, and a
 TCP flow ending at the first FIN or RST.
+
+Flag columns: in CICIDS2017 the column named "PSH Flag Count" holds the SYN bit of
+the first packet (PortScan probes, which are bare SYNs, have it set 96% of the
+time), and FIN / "PSH" / ACK are almost always exclusive. We reproduce that.
 """
 from dataclasses import dataclass, field
 from math import sqrt
@@ -12,7 +16,7 @@ FLOW_TIMEOUT = 120.0     # seconds, maximum flow duration
 IDLE_EXPIRY = 30.0       # seconds without packets before a flow is scored
 ACTIVE_THRESHOLD = 5e6   # microseconds
 MAX_FLOWS = 20000
-FIN, RST, PSH, ACK = 0x01, 0x04, 0x08, 0x10
+FIN, SYN, RST, PSH, ACK = 0x01, 0x02, 0x04, 0x08, 0x10
 
 
 class Stats:
@@ -118,10 +122,10 @@ class Flow:
             "FIN Flag Count": int(bool(f & FIN)),
             "Active Std": self.active.std,
             "Flow IAT Std": self.flow_iat.std,
-            "PSH Flag Count": int(bool(f & PSH)),
+            "PSH Flag Count": int(bool(f & SYN)),  # see module docstring
             "Active Mean": self.active.mean,
             "Fwd IAT Total": self.fwd_iat.total,
-            "ACK Flag Count": int(bool(f & ACK)),
+            "ACK Flag Count": int(bool(f & ACK) and not f & FIN),
             "Flow Duration": (self.last - self.first.ts) * 1e6,
             "Bwd IAT Std": self.bwd_iat.std,
             "Subflow Fwd Bytes": self.fwd_bytes,

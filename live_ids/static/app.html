@@ -1,36 +1,87 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Argus · analyzer</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css"></head>
+<title>Argus · dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=2"></head>
 <body><div class="shell">
 <aside class="side">
- <div class="logo"><b class="brand">Argus</b><small>intrusion detection</small></div>
- <small style="color:var(--mute);padding:0 11px">CONSOLE</small>
- <button data-view="analyzer">◉ Analyzer</button><button data-view="monitor">◎ Live monitor</button><button data-view="demo">▶ Attack demo</button><button data-view="activity">☰ Activity <span id="count"></span></button>
- <a class="item" href="/">← Homepage</a>
- <div class="foot mono"><span class="dot"></span><span class="api">API offline</span><br><a href="/docs">API docs ↗</a></div>
+ <a class="brand" href="/"><span class="eye"></span>Argus</a>
+ <nav class="menu">
+  <button data-view="monitor"><span class="ic">◉</span>Live monitor</button>
+  <button data-view="demo"><span class="ic">▶</span>Attack demo</button>
+  <button data-view="analyzer"><span class="ic">⌗</span>Flow analyzer</button>
+  <button data-view="activity"><span class="ic">☰</span>History <span class="count" id="count"></span></button>
+ </nav>
+ <div class="side-foot">
+  <div class="model-state"><span class="dot"></span><span class="api">checking…</span></div>
+  <small>RF + ET + XGB → Logistic Regression</small>
+  <a href="/">← Homepage</a><a href="/docs">API docs ↗</a>
+ </div>
 </aside>
+
 <main class="main">
- <div class="top"><span class="crumb mono">argus / <span id="crumb">analyzer</span></span>
-  <input class="field" id="filter" placeholder="Ctrl+K — filter 30 features" aria-label="Filter features"><button class="btn" form="form" id="run-top">Run ⌅</button></div>
- <section id="analyzer">
-  <div class="presets">Presets — real test flows near the class median:<span id="presets"></span><button class="link" id="reset">reset</button></div>
-  <div class="cols">
-   <form class="card pad" id="form"><div id="groups"></div><button class="btn wide">Run analysis ⌅</button></form>
-   <div class="card pad" id="result" aria-live="polite"><small class="mono">VERDICT — idle</small><p class="empty">Load a preset, hit Run.<br>The verdict lands here.</p></div>
+ <div class="banner" id="banner" hidden></div>
+
+ <section id="monitor">
+  <header class="page-head">
+   <div><h1>Live monitor</h1><p>Watch the TCP and UDP traffic reaching this PC, scored flow by flow.</p></div>
+   <div class="controls">
+    <select id="iface" aria-label="Network adapter"></select>
+    <button class="btn" id="start">● Start live capture</button>
+    <button class="btn stop" id="stop" hidden>■ Stop</button>
+   </div>
+  </header>
+  <div class="capbar"><span class="pulse" id="pulse"></span><span id="capstate">Not capturing</span><span class="err" id="caperr"></span></div>
+
+  <div class="tiles">
+   <div class="tile"><small>Packets seen</small><b class="mono" id="t-pkts">0</b></div>
+   <div class="tile"><small>Flows scored</small><b class="mono" id="t-flows">0</b></div>
+   <div class="tile good"><small>Normal (good)</small><b class="mono" id="t-good">0</b></div>
+   <div class="tile alert"><small>Alerts (suspicious + bad)</small><b class="mono" id="t-alerts">0</b></div>
   </div>
+
+  <div class="duo">
+   <div class="card">
+    <div class="card-head"><h2>Packets</h2><small>newest first</small></div>
+    <div class="feed mono" id="packets"><p class="empty">Press <b>Start live capture</b>. Packets appear here straight away.</p></div>
+   </div>
+   <div class="card">
+    <div class="card-head"><h2>Verdict mix</h2><small>live flows</small></div>
+    <div class="mix"><div class="mixbar" id="mixbar"></div><div id="labels"><p class="empty">No flows scored yet.</p></div></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <div class="card-head"><h2>Scored flows</h2><small>A flow is scored when it closes or after 30 s of silence.</small><button class="link" id="clear">Clear history</button></div>
+   <div class="scroll"><table class="table"><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Proto</th><th class="num">Packets</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="live"></tbody></table></div>
+  </div>
+  <div class="pcap">Or analyse a saved capture (.pcap, up to 50 MB): <input type="file" id="pcap" accept=".pcap,.pcapng"><span id="pcapstate" aria-live="polite"></span></div>
  </section>
- <section id="monitor" hidden>
-  <div class="presets"><select id="iface" aria-label="Network interface"></select><button class="btn" id="start">Start capture</button><button class="pill" id="stop">Stop</button><span class="mono" id="capstate"></span></div>
-  <div class="presets">Or analyse a saved capture (.pcap, up to 50 MB): <input type="file" id="pcap" accept=".pcap,.pcapng"><span class="mono" id="pcapstate" aria-live="polite"></span></div>
-  <p class="err" id="caperr"></p>
-  <div class="card scroll"><table class="table"><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Proto</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="live"></tbody></table></div>
- </section>
+
  <section id="demo" hidden>
-  <div class="presets"><button class="btn" id="replay">Replay recorded attacks</button><span class="mono" id="demostate" aria-live="polite"></span></div>
-  <p>Replays recorded flows from the CICIDS2017 test set through the model. This is not live traffic, and no malware runs.</p>
+  <header class="page-head">
+   <div><h1>Attack demo</h1><p>Replays 51 recorded flows from the CICIDS2017 test set, normal traffic and every attack type, through the model. No traffic is sent and nothing malicious runs.</p></div>
+   <div class="controls"><button class="btn" id="replay">▶ Replay recorded attacks</button></div>
+  </header>
+  <div class="capbar"><span id="demostate">Results show the recorded label beside the model's answer.</span></div>
   <div class="card scroll"><table class="table"><thead><tr><th>Recorded as</th><th>Model says</th><th class="num">Confidence</th><th>Verdict</th><th>Match</th></tr></thead><tbody id="replayed"></tbody></table></div>
  </section>
- <section id="activity" hidden><div class="card scroll"><table class="table"><thead><tr><th>Time</th><th>Origin</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="history"></tbody></table></div></section>
-</main></div><script src="/static/app.js"></script></body></html>
+
+ <section id="analyzer" hidden>
+  <header class="page-head">
+   <div><h1>Flow analyzer</h1><p>Type in a flow's 30 features, or load a real test flow, and see the full probability breakdown.</p></div>
+   <div class="controls"><input class="field" id="filter" placeholder="Filter features" aria-label="Filter features"><button class="btn" form="form">Run analysis</button></div>
+  </header>
+  <div class="presets">Load a test flow:<span id="presets"></span><button class="link" id="reset">reset</button></div>
+  <div class="cols">
+   <form class="card pad" id="form"><div id="groups"></div><button class="btn wide">Run analysis</button></form>
+   <div class="card pad" id="result" aria-live="polite"><small class="mono">VERDICT</small><p class="empty">Load a test flow and press Run.</p></div>
+  </div>
+ </section>
+
+ <section id="activity" hidden>
+  <header class="page-head"><div><h1>History</h1><p>The last 200 results from every source: live, demo, analyzer and saved captures.</p></div></header>
+  <div class="card scroll"><table class="table"><thead><tr><th>Time</th><th>Source</th><th>Label</th><th class="num">Confidence</th><th>Verdict</th></tr></thead><tbody id="history"></tbody></table></div>
+ </section>
+</main></div>
+<script src="/static/app.js?v=2"></script></body></html>

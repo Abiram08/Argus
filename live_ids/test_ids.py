@@ -1,8 +1,8 @@
 import pytest
 from scapy.all import IP, TCP, Ether, wrpcap
 
-from detector import Store, analyze_pcap, parse
-from flows import ACK, FIN, FlowTable, Packet
+from detector import Store, analyze_pcap, is_fragment, parse
+from flows import ACK, FIN, SYN, FlowTable, Packet
 
 
 def pk(t, fwd=True, length=6, flags=ACK):
@@ -45,3 +45,22 @@ def test_pcap_end_to_end(tmp_path):
     store = Store(":memory:")
     assert len(analyze_pcap(FakeModel(), store, tmp_path / "a.pcap")) == 1
     assert store.query("SELECT COUNT(*) n FROM flows")[0]["n"] == 1
+
+
+def test_flag_columns_follow_cicids2017():
+    # a bare SYN (scan probe) sets the column the dataset calls "PSH Flag Count"
+    t = FlowTable()
+    t.add(pk(0.0, flags=SYN))
+    f = t.flush()[0].features()
+    assert (f["FIN Flag Count"], f["PSH Flag Count"], f["ACK Flag Count"]) == (0, 1, 0)
+    f = t.add(pk(0.0, flags=FIN | ACK))[0].features()  # FIN closes the flow at once
+    assert (f["FIN Flag Count"], f["PSH Flag Count"], f["ACK Flag Count"]) == (1, 0, 0)
+
+
+def test_short_flows_without_syn_are_fragments():
+    t = FlowTable()
+    t.add(pk(0.0, flags=SYN))
+    probe = t.flush()[0]
+    t.add(pk(0.0))
+    tail = t.flush()[0]
+    assert not is_fragment(probe) and is_fragment(tail)

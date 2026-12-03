@@ -1,32 +1,39 @@
 # Argus: local intrusion detection
 
-Captures a Windows PC's TCP/UDP traffic, groups it into flows and labels each one
-`good`, `suspicious` (attack, confidence under 0.80) or `bad`, using the targeted-SMOTE
-stacking ensemble (Random Forest + Extra Trees + XGBoost -> logistic regression).
-It only reports; it never blocks.
-
-**Status:** the code tests pass with stand-in models. The full ensemble has not yet run
-in this app: the 7.3 GB development PC ran out of memory while loading it.
+Argus captures the TCP and UDP traffic reaching a Windows PC, groups it into flows and
+labels each one `good`, `suspicious` (attack, confidence under 0.80) or `bad`. It uses the
+final targeted-SMOTE stacking ensemble: Random Forest + Extra Trees + XGBoost, combined by
+logistic regression. It only reports and never blocks anything.
 
 ## What the laptop needs
-- Windows, 64-bit
-- 16 GB RAM (advised), with other heavy programs closed
-- About 8 GB free disk space
+- Windows, 64-bit, 8 GB RAM or more
+- About 10 GB free disk space
 - Internet for the first run only
 
-## Run it on a new laptop
+## Run it
 
-### 1. Install two programs
-- **Python 3.12, 64-bit** from https://www.python.org/downloads/ (keep the "py launcher" option ticked)
-- **Npcap** from https://npcap.com (default options)
+### 1. Install two programs (once)
+- **Python 3.12, 64-bit** from https://www.python.org/downloads/ (keep "py launcher" ticked)
+- **Npcap** from https://npcap.com (default options). It lets Argus see packets.
 
-### 2. Get the project
-`git clone <repository-url>`, or copy the folder. If you copy it, delete `live_ids\.venv`
-first: it only works on the PC that created it.
+### 2. Get the app
+**Already have the project folder?** You only need the `live_ids` folder:
 
-### 3. Copy the model files
-They are not in git (about 5.3 GB). Use a USB drive or cloud drive and put them in the
-project's `models\` folder:
+1. Open https://github.com/Abiram08/Argus and choose **Code > Download ZIP**.
+2. Extract the ZIP somewhere else.
+3. Copy its `live_ids` folder into your project, next to `models`. Nothing gets replaced.
+
+        Intrusion_Detection_System\
+        ├── models\       (already there)
+        └── live_ids\     (new)
+
+**Starting from nothing?** Run `git clone https://github.com/Abiram08/Argus.git`.
+
+If you copy `live_ids` from another PC, delete `live_ids\.venv` first.
+
+### 3. Check the model files
+These five must be in the project's `models\` folder. They are not on GitHub (5.3 GB), so
+get them from the project owner by USB or cloud drive if you do not have them:
 
 | File | Size |
 |---|---|
@@ -39,61 +46,74 @@ project's `models\` folder:
 Only load `.pkl` files you got from the project owner: loading one can run code.
 
 ### 4. Start
-Double-click `live_ids\start.bat`. The first run installs the packages. Every run starts
-the server and opens http://127.0.0.1:8000.
+Double-click `live_ids\start.bat`. The first time it installs the packages (a few minutes).
+Then it starts the server and opens http://127.0.0.1:8000 in the browser.
 
-- Keep the black window open. Closing it stops the app.
-- Wait until the status says **Model ready**. If the page does not load, refresh it.
+**The very first start also converts the two forests** into a low-memory copy in
+`models\compact\` (about 2 minutes, needs about 6 GB of free memory once; close other
+programs). Every later start takes about 10 seconds, and the app then uses about 1 GB.
 
-### 5. Check the model (do this once)
-Close the server window first, so the model is not in memory twice. Then open PowerShell
-in `live_ids`:
+Keep the black window open: closing it stops Argus.
+
+If you prefer the command line, from `live_ids`:
+
+    .venv\Scripts\python server.py
+
+### 5. Watch live traffic
+1. Click **Open dashboard**.
+2. Your main adapter (Wi-Fi or Ethernet) is already selected. Click **Start live capture**.
+3. Use the PC normally. Packets appear at once; flows are scored when they close or after
+   30 seconds of silence. Normal traffic should be almost all **good**.
+4. Click **Stop** when done.
+
+## Demo: normal traffic, then a port scan
+Both stay on the laptop itself.
+
+1. In the dashboard choose the adapter **Software Loopback Interface 1 (127.0.0.1)** and
+   click **Start live capture**.
+2. Open PowerShell in `live_ids` and run `.venv\Scripts\python demo.py normal`.
+   Wait 30 seconds: the flows show as **good**.
+3. Run `.venv\Scripts\python demo.py scan` (local ports 1-1024).
+   Wait 30 seconds: the flows show as **PortScan**, verdict **bad**.
+
+Tested on the development PC: normal 36 of 36 flows good; scan 1,021 of 1,024 probes PortScan.
+
+## Attack demo (recorded attacks)
+Open **Attack demo** and click **Replay recorded attacks**. It scores 51 recorded
+CICIDS2017 test flows, normal traffic and every attack type, and shows the recorded label
+beside the model's answer (44 of 51 match). It is a replay of recorded data: no traffic
+is sent and no malware runs.
+
+## Check the install (optional)
+Close the server first, then in `live_ids`:
 
     .venv\Scripts\python check.py --model
 
 It should show `OK   ensemble matches the notebook on 199 flows` and end with `Ready.`
-Then start `start.bat` again.
-
-## Test: normal traffic, then a scan
-Both stay on the laptop itself.
-
-1. Open **Open analyzer**, then **Live monitor**. Choose **Loopback Pseudo-Interface 1**
-   and click **Start capture**.
-2. Open PowerShell in `live_ids` and run `.venv\Scripts\python demo.py normal`
-3. Wait 30 seconds and note the labels (screenshot them).
-4. Run `.venv\Scripts\python demo.py scan` (local ports 1-1024).
-5. Wait 30 seconds, note the labels, click **Stop**.
-
-Hoped for: normal requests `good`, the scan `PortScan`. This is not guaranteed: the model
-learned from 2017 traffic between separate machines. Report what you actually see.
-
-To watch real internet traffic, choose the Wi-Fi adapter instead.
-
-## Attack demo (for showing others)
-In the analyzer open **Attack demo** and click **Replay recorded attacks**. It runs recorded
-CICIDS2017 test flows (normal traffic and each attack type) through the model and shows the
-recorded label beside the model's answer. Rows were picked at random, so some may be wrong.
-Say when presenting that this is a replay of recorded data, not a live attack. No malware is
-involved, and the app does not scan files for viruses.
 
 ## If something goes wrong
 | Problem | What to do |
 |---|---|
 | "Install failed" | Check `py -3.12 --version` works and you are online, delete `live_ids\.venv`, retry |
 | `FAIL models/...` | The file is missing or half copied; copy it again |
-| "Model failed to load", MemoryError, or the PC freezes | Close the server and other programs; check the RAM |
+| First start fails with MemoryError | Close other programs and start again; the conversion runs once |
 | Capture will not start | Check Npcap is installed; right-click `start.bat`, Run as administrator |
 | Port 8000 already in use | Close the other server window |
-| No rows in Live monitor | Check the adapter; a flow appears when it ends or after 30 s of silence |
+| Page looks old after an update | Press Ctrl+F5 |
 
-## Reference
-- `http://127.0.0.1:8000/docs` lists every API endpoint. POST requests need the header `X-IDS: 1`.
-- A flow is scored at FIN/RST, after 30 s of silence, or at 120 s.
+## How it works
+- `flows.py` turns packets into the 30 features the model was trained on, following the
+  CICFlowMeter conventions in CICIDS2017. One of them matters a lot: the dataset's
+  "PSH Flag Count" column actually holds the SYN flag of the flow's first packet.
+- `compact.py` stores the two forests as flat arrays on disk that are read on demand,
+  so the full ensemble runs in about 1 GB. Its answers are identical to the originals.
+- Short TCP flows that do not start with SYN (tails of finished connections) are not
+  scored: the model mislabels them as DoS Hulk. Scans are still scored.
 - Results are kept in `live_ids\ids.db` (last 100,000 flows).
-- Code tests (no models needed): `.venv\Scripts\python -m pytest`
+- `http://127.0.0.1:8000/docs` lists the API. POST requests need the header `X-IDS: 1`.
+- Code tests: `.venv\Scripts\python -m pytest`
 
 ## Limits
-- It detects attack traffic; it does not scan for vulnerabilities.
-- Expect false alarms and missed attacks on real traffic.
-- The feature extractor imitates CICFlowMeter but has not been validated against it.
-- Not a replacement for a firewall or antivirus.
+- It learned from 2017 lab traffic; expect some false alarms and misses on a real network.
+- It watches network traffic. It is not an antivirus and does not scan files.
+- It does not scan for vulnerabilities.

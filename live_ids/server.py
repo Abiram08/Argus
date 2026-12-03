@@ -1,4 +1,4 @@
-"""Local-only app. Run:  python server.py   then open http://127.0.0.1:8000"""
+"""Local-only app. Run:  python server.py   (opens http://127.0.0.1:8000 in the browser)"""
 import json
 import math
 import os
@@ -82,8 +82,9 @@ def home():
     return FileResponse(HERE / "static" / "index.html")
 
 
+@app.get("/dashboard", include_in_schema=False)
 @app.get("/analyzer", include_in_schema=False)
-def analyzer():
+def dashboard():
     return FileResponse(HERE / "static" / "app.html")
 
 
@@ -134,6 +135,33 @@ def status():
             "open_flows": len(capture.table.flows), "error": capture.error}
 
 
+@app.get("/packets")
+def packets():
+    """The newest captured packets, newest first."""
+    keys = ("time", "src", "sport", "dst", "dport", "proto", "bytes")
+    return [dict(zip(keys, p)) for p in reversed(list(capture.recent))]
+
+
+@app.get("/stats")
+def stats():
+    """Counts of live flows, for the dashboard tiles."""
+    rows = store.query("SELECT verdict, label, COUNT(*) AS n FROM flows WHERE source = 'live' "
+                       "GROUP BY verdict, label")
+    verdicts = {"good": 0, "suspicious": 0, "bad": 0}
+    labels = {}
+    for r in rows:
+        verdicts[r["verdict"]] = verdicts.get(r["verdict"], 0) + r["n"]
+        labels[r["label"]] = labels.get(r["label"], 0) + r["n"]
+    return {"flows": sum(verdicts.values()), "verdicts": verdicts,
+            "labels": dict(sorted(labels.items(), key=lambda kv: -kv[1]))}
+
+
+@app.post("/flows/clear", dependencies=[Depends(local_client)])
+def clear():
+    store.clear()
+    return {"cleared": True}
+
+
 @app.get("/interfaces")
 def interfaces():
     return [{"name": i.name, "description": i.description, "ip": i.ip,
@@ -142,7 +170,9 @@ def interfaces():
 
 @app.post("/capture/start", dependencies=[Depends(local_client)])
 def start(interface: str | None = None):
-    model.require()
+    if model.state == "failed":
+        model.require()  # raises with the reason
+    # while the model loads, capture runs and flows are scored once it is ready
     if interface and interface not in {i.name for i in conf.ifaces.values()}:
         raise HTTPException(404, "unknown interface, see /interfaces")
     try:
@@ -191,6 +221,6 @@ def pcap(file: UploadFile = File(...)):
 
 
 if __name__ == "__main__":
-    if "--open" in sys.argv:
+    if "--no-browser" not in sys.argv:
         threading.Timer(3, webbrowser.open, ["http://127.0.0.1:8000"]).start()
     uvicorn.run(app, host="127.0.0.1", port=8000)

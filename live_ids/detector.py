@@ -1,6 +1,9 @@
 """Packet parsing, model scoring and storage."""
 import sqlite3
+import subprocess
+import sys
 import threading
+from collections import deque
 import time
 from pathlib import Path
 
@@ -9,6 +12,7 @@ import numpy as np
 import pandas as pd
 from scapy.all import IP, TCP, UDP, AsyncSniffer, IPv6, PcapReader
 
+import compact
 from flows import FlowTable, Packet
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,10 +49,18 @@ class Model:
         folder = ROOT / "models"
         self.bases = []
         for name in self.BASES:
-            print(f"Loading {name} (the forests are several GB, this is slow)...", flush=True)
-            base = joblib.load(folder / f"{name}_targeted_smote.pkl")
-            base.set_params(n_jobs=2)  # more workers cost memory on a laptop
-            self.bases.append(base)
+            if name in compact.FORESTS:
+                if not compact.is_converted(name):
+                    # separate process, so the big pickle's memory is freed afterwards
+                    subprocess.run([sys.executable, str(Path(__file__).with_name("compact.py")), name],
+                                   check=True)
+                print(f"Opening {name} (low-memory copy)...", flush=True)
+                self.bases.append(compact.CompactForest(name))
+            else:
+                print(f"Loading {name}...", flush=True)
+                base = joblib.load(folder / f"{name}_targeted_smote.pkl")
+                base.set_params(n_jobs=2)
+                self.bases.append(base)
         self.meta = joblib.load(folder / "stacking_meta_learner_targeted_smote.pkl")
         names = joblib.load(folder / "label_encoder.pkl").classes_
         self.names = [str(n).replace("�", "-") for n in names]
@@ -89,12 +101,28 @@ class Store:
                 f"INSERT INTO flows ({', '.join(self.COLUMNS)}) VALUES ({', '.join('?' * len(self.COLUMNS))})", rows)
             self.db.execute("DELETE FROM flows WHERE id <= (SELECT MAX(id) FROM flows) - ?", (MAX_ROWS,))
 
+    def clear(self):
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM flows")
+
     def query(self, sql, args=()):
         with self.lock:
             return [dict(r) for r in self.db.execute(sql, args)]
 
 
+SYN = 0x02
+
+
+def is_fragment(flow):
+    """A short TCP flow that did not start with SYN: the tail of a connection that
+    already closed, or one that began before capture started. On real traffic these
+    are mostly scored as DoS Hulk by mistake, so they are skipped. Scans are still
+    scored: each probe starts with SYN."""
+    return flow.first.proto == 6 and not flow.first.flags & SYN and flow.packets <= 2
+
+
 def record(model, store, flows, source):
+    flows = [f for f in flows if not is_fragment(f)]
     if not flows:
         return []
     results = model.score([f.features() for f in flows])
@@ -115,6 +143,7 @@ class LiveCapture:
         self.sniffer = self.worker = None
         self.stop_event = threading.Event()
         self.packets = 0
+        self.recent = deque(maxlen=60)  # newest packets, for the dashboard feed
         self.error = None
 
     @property
@@ -126,9 +155,12 @@ class LiveCapture:
         if p:
             with self.lock:
                 self.packets += 1
+                self.recent.append((p.ts, p.src, p.sport, p.dst, p.dport, p.proto, p.length))
                 self.pending += self.table.add(p)
 
     def _drain(self, final=False):
+        if getattr(self.model, "state", "ready") != "ready":
+            return  # flows wait in the table until the model has loaded
         with self.lock:
             done = self.pending + (self.table.flush() if final else self.table.expire(time.time()))
             self.pending = []
@@ -145,6 +177,7 @@ class LiveCapture:
         if self.running:
             return
         self.error, self.packets = None, 0
+        self.recent.clear()
         started = threading.Event()
         self.sniffer = AsyncSniffer(iface=interface, filter="tcp or udp", store=False,
                                     prn=self._packet, started_callback=started.set)

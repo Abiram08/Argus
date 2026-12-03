@@ -1,29 +1,103 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Argus · intrusion detection</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css"></head>
-<body>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=2"></head>
+<body class="site">
 <header class="hero">
- <nav class="nav"><span class="brand">Argus</span><a href="#proof">Live proof</a><a href="#results">Results</a><a href="#method">Method</a><a href="#intel">Intel</a>
-  <span class="push mono"><span class="dot"></span><span class="api">API offline</span></span><a class="btn light" href="/analyzer">Open analyzer</a></nav>
- <p class="eyebrow mono">SMOTE STACKING ENSEMBLE · CICIDS2017 · FINAL-YEAR PROJECT</p>
- <h1>Every packet<br>has <em>a motive.</em></h1>
- <p class="lead">Argus reads 30 flow features with three models voting through a meta-learner and names the attack. 99.66% accuracy on 397,985 held-out flows.</p>
- <div class="actions"><a class="btn light" href="/analyzer">Interrogate the model</a><a class="btn ghost" href="/docs">API docs</a></div>
- <p class="mono">RF + ET + XGB → Logistic Regression · 30 features · 15 classes</p>
+ <nav class="nav wrap">
+  <a class="brand" href="/"><span class="eye"></span>Argus</a>
+  <div class="links"><a href="#how">How it works</a><a href="#results">Results</a><a href="#detects">What it detects</a><a href="#limits">Limits</a></div>
+  <a class="btn light" href="/dashboard">Open dashboard →</a>
+ </nav>
+ <div class="wrap hero-grid">
+  <div>
+   <p class="eyebrow mono">LOCAL NETWORK INTRUSION DETECTION · CICIDS2017</p>
+   <h1>Every packet<br>has <em>a motive.</em></h1>
+   <p class="lead">Argus watches the traffic reaching this PC, groups it into flows and asks a three-model stacking ensemble one question: normal, or attack?</p>
+   <div class="actions"><a class="btn light big-btn" href="/dashboard">Start live capture</a><a class="btn ghost" href="/dashboard#demo">See the attack demo</a></div>
+   <p class="mono small-note">Runs entirely on this machine · reports only, never blocks</p>
+  </div>
+  <div class="console-card" aria-label="Current status">
+   <div class="console-top"><span></span><span></span><span></span><b class="mono">argus — status</b></div>
+   <div class="console-body mono">
+    <p><span class="k">model</span><span class="dot"></span><span class="api">checking…</span></p>
+    <p><span class="k">capture</span><span id="h-cap">—</span></p>
+    <p><span class="k">packets</span><span id="h-pkts">—</span></p>
+    <p><span class="k">flows scored</span><span id="h-flows">—</span></p>
+    <p><span class="k">normal</span><span class="good" id="h-good">—</span></p>
+    <p><span class="k">alerts</span><span class="bad" id="h-alerts">—</span></p>
+    <p class="cursor">&gt; <a href="/dashboard">open dashboard</a></p>
+   </div>
+  </div>
+ </div>
 </header>
-<div class="ticker mono" aria-hidden="true"><div><span>◆ BOT</span><span>◆ DOS HULK</span><span>◆ FTP-PATATOR</span><span>◆ SSH-PATATOR</span><span>◆ INFILTRATION</span><span>◆ XSS</span><span>◆ SQL INJECTION</span><span>◆ HEARTBLEED</span><span>◆ BRUTE FORCE</span><span>◆ BENIGN</span><span>◆ DDOS</span><span>◆ PORTSCAN</span><span>◆ BOT</span><span>◆ DOS HULK</span><span>◆ FTP-PATATOR</span><span>◆ SSH-PATATOR</span><span>◆ INFILTRATION</span><span>◆ XSS</span><span>◆ SQL INJECTION</span><span>◆ HEARTBLEED</span><span>◆ BRUTE FORCE</span><span>◆ BENIGN</span><span>◆ DDOS</span><span>◆ PORTSCAN</span></div></div>
-<section class="section" id="proof"><span class="kicker mono">01 — LIVE PROOF</span><h2>Watch this machine.</h2>
- <p>The monitor captures this PC's TCP and UDP traffic, groups it into flows and labels each one good, suspicious or bad. It reports only and never blocks.</p>
- <a class="btn" href="/analyzer#monitor">Open live monitor</a></section>
-<section class="section" id="results"><span class="kicker mono">02 — RESULTS</span><h2>Measured, not promised.</h2>
- <p>Targeted-SMOTE models on the same 80/20 split. The app serves the full stacking ensemble.</p>
- <div class="card scroll"><table class="table"><thead><tr><th>Model</th><th class="num">Acc</th><th class="num">Weighted F1</th><th class="num">Macro F1</th><th class="num">Balanced acc</th><th class="num">Predict</th></tr></thead><tbody><tr class=""><td>Random Forest</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">83.67</td><td class="num">85.67</td><td class="num">6.12s</td></tr><tr class=""><td>Extra Trees</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">84.25</td><td class="num">85.94</td><td class="num">5.26s</td></tr><tr class=""><td>XGBoost</td><td class="num">99.67</td><td class="num">99.69</td><td class="num">82.10</td><td class="num">89.43</td><td class="num">0.70s</td></tr><tr class="hi"><td>Stacking ensemble</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">85.34</td><td class="num">85.77</td><td class="num">0.11s*</td></tr></tbody></table></div>
- <p style="color:var(--mute);margin-top:10px">* Meta-learner step only; it excludes the three base models. Percentages are from the offline test set, not live traffic.</p>
- <div class="grid4"><div class="card"><span class="big mono">99.66%</span>accuracy</div><div class="card"><span class="big mono">85.34%</span>macro F1</div><div class="card"><span class="big mono">397,985</span>test flows</div><div class="card"><span class="big mono">430</span>attacks passed as benign, of 67,079</div></div></section>
-<section class="section" id="method"><span class="kicker mono">03 — METHOD</span><h2>Three opinions, one verdict.</h2>
- <p>mRMR picks 30 features. Targeted SMOTE raises the rare classes. Random Forest, Extra Trees and XGBoost each give 15 probabilities, and logistic regression combines the 45 values.</p></section>
-<section class="section" id="intel"><span class="kicker mono">04 — INTEL</span><h2>Know the weak spots.</h2>
- <p>Web XSS (F1 0.39), SQL injection (0.57) and web brute force (0.65) are the hardest classes. The training data is lab traffic from 2017, so expect false alarms and misses on a real network.</p></section>
-<script src="/static/app.js"></script></body></html>
+
+<div class="ticker mono" aria-hidden="true"><div><span>BENIGN</span><span>DDOS</span><span>PORTSCAN</span><span>BOT</span><span>DOS HULK</span><span>DOS GOLDENEYE</span><span>SLOWLORIS</span><span>FTP-PATATOR</span><span>SSH-PATATOR</span><span>HEARTBLEED</span><span>INFILTRATION</span><span>SQL INJECTION</span><span>XSS</span><span>BRUTE FORCE</span><span>BENIGN</span><span>DDOS</span><span>PORTSCAN</span><span>BOT</span><span>DOS HULK</span><span>DOS GOLDENEYE</span><span>SLOWLORIS</span><span>FTP-PATATOR</span><span>SSH-PATATOR</span><span>HEARTBLEED</span><span>INFILTRATION</span><span>SQL INJECTION</span><span>XSS</span><span>BRUTE FORCE</span></div></div>
+
+<section class="section wrap" id="how">
+ <span class="kicker mono">01 — HOW IT WORKS</span>
+ <h2>From raw packets to a verdict.</h2>
+ <div class="steps">
+  <div class="step"><span class="n mono">1</span><h3>Capture</h3><p>Npcap passes a copy of every TCP and UDP packet on the chosen adapter. Nothing is changed or blocked.</p></div>
+  <div class="step"><span class="n mono">2</span><h3>Group into flows</h3><p>Packets between the same two endpoints become one flow. When it ends, Argus measures 30 features: timings, packet sizes and flags.</p></div>
+  <div class="step"><span class="n mono">3</span><h3>Three models vote</h3><p>Random Forest, Extra Trees and XGBoost each score the flow. A logistic-regression meta-learner combines their 45 probabilities.</p></div>
+  <div class="step"><span class="n mono">4</span><h3>Verdict</h3><p><b class="good">good</b> for normal traffic, <b class="warn">suspicious</b> for a low-confidence attack, <b class="bad">bad</b> for an attack at 80%+ confidence.</p></div>
+ </div>
+</section>
+
+<section class="section wrap" id="results">
+ <span class="kicker mono">02 — RESULTS</span>
+ <h2>Measured, not promised.</h2>
+ <p class="sub">Targeted-SMOTE models on the held-out 20% of CICIDS2017. These are offline test results, not live traffic.</p>
+ <div class="stats4">
+  <div class="stat"><span class="big mono">99.66%</span>accuracy</div>
+  <div class="stat"><span class="big mono">85.34%</span>macro F1 across 15 classes</div>
+  <div class="stat"><span class="big mono">397,985</span>test flows</div>
+  <div class="stat"><span class="big mono">99.36%</span>of attacks caught (430 of 67,079 missed)</div>
+ </div>
+ <div class="card scroll"><table class="table"><thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Weighted F1</th><th class="num">Macro F1</th><th class="num">Balanced acc</th></tr></thead><tbody>
+  <tr><td>Random Forest</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">83.67</td><td class="num">85.67</td></tr>
+  <tr><td>Extra Trees</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">84.25</td><td class="num">85.94</td></tr>
+  <tr><td>XGBoost</td><td class="num">99.67</td><td class="num">99.69</td><td class="num">82.10</td><td class="num">89.43</td></tr>
+  <tr class="hi"><td>Stacking ensemble (used by Argus)</td><td class="num">99.66</td><td class="num">99.67</td><td class="num">85.34</td><td class="num">85.77</td></tr>
+ </tbody></table></div>
+</section>
+
+<section class="section wrap" id="detects">
+ <span class="kicker mono">03 — WHAT IT DETECTS</span>
+ <h2>Fourteen attack types, one normal.</h2>
+ <div class="classes">
+  <div><b>DDoS</b><span>Flood from many sources</span></div>
+  <div><b>PortScan</b><span>Probing for open ports</span></div>
+  <div><b>Bot</b><span>Talking to a botnet controller</span></div>
+  <div><b>DoS Hulk</b><span>High-volume HTTP flood</span></div>
+  <div><b>DoS GoldenEye</b><span>Keep-alive exhaustion</span></div>
+  <div><b>DoS slowloris</b><span>Slow partial requests</span></div>
+  <div><b>DoS Slowhttptest</b><span>Slow headers or bodies</span></div>
+  <div><b>FTP-Patator</b><span>FTP password guessing</span></div>
+  <div><b>SSH-Patator</b><span>SSH password guessing</span></div>
+  <div><b>Heartbleed</b><span>OpenSSL memory leak exploit</span></div>
+  <div><b>Infiltration</b><span>Intruder inside the network</span></div>
+  <div><b>Web brute force</b><span>Repeated web logins</span></div>
+  <div><b>Web XSS</b><span>Script injection</span></div>
+  <div><b>Web SQL injection</b><span>Database query injection</span></div>
+ </div>
+</section>
+
+<section class="section wrap" id="limits">
+ <span class="kicker mono">04 — LIMITS</span>
+ <h2>Know the weak spots.</h2>
+ <ul class="limits">
+  <li>Web XSS (F1 0.39), SQL injection (0.57) and web brute force (0.65) are the hardest classes.</li>
+  <li>It learned from 2017 lab traffic. Expect false alarms and misses on a real network.</li>
+  <li>It watches network traffic. It is not an antivirus and does not scan files.</li>
+ </ul>
+</section>
+
+<section class="cta wrap">
+ <h2>Watch your own traffic.</h2>
+ <a class="btn big-btn" href="/dashboard">Open dashboard →</a>
+</section>
+<footer class="foot-site wrap mono">Argus · final-year project · runs on 127.0.0.1 only · <a href="/docs">API docs</a></footer>
+<script src="/static/app.js?v=2"></script></body></html>

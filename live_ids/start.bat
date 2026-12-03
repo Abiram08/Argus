@@ -7,7 +7,7 @@ py -3.12 -m venv .venv || goto :fail
 echo ok> .venv\installed.ok
 :run
 echo Starting Argus. Keep this window open.
-.venv\Scripts\python server.py --open
+.venv\Scripts\python server.py
 pause
 exit /b
 :fail
